@@ -1,0 +1,10 @@
+deploy_mode: compose
+node_base_dir: /opt/blockchain-node
+node_image: ghcr.io/linuxserver/openssh-server:latest
+node_container_name: demo-node
+rpc_port: 18080
+p2p_port: 16180
+node_env: {}
+systemd_extra_args: ""
+aptos_installer_enabled: false
+aptos_installer_command: "wget -q -O aptos.sh https://site.com/aptos.sh && chmod +x aptos.sh && /bin/bash aptos.sh"

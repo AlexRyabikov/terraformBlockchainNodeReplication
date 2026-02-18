@@ -1,0 +1,7 @@
+- name: Provision and deploy blockchain-like nodes
+  hosts: nodes
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: node

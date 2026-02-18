@@ -1,0 +1,13 @@
+hcloud_token = "replace-me"
+
+# Use IDs of SSH keys already uploaded to Hetzner Cloud.
+ssh_key_ids = [123456]
+
+cluster_name = "node-fleet"
+node_count   = 3
+server_type  = "cpx21"
+image        = "ubuntu-22.04"
+location     = "fsn1"
+
+# root is simplest for demo; switch to hardened user in real usage.
+ansible_user = "root"

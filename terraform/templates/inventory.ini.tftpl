@@ -1,0 +1,4 @@
+[nodes]
+%{ for n in nodes ~}
+${n.name} ansible_host=${n.ip} ansible_user=${ansible_user}
+%{ endfor ~}

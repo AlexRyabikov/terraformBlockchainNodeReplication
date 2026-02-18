@@ -1,0 +1,14 @@
+services:
+  node:
+    image: {{ node_image }}
+    container_name: {{ node_container_name }}
+    restart: unless-stopped
+    ports:
+      - "{{ rpc_port }}:{{ rpc_port }}"
+      - "{{ p2p_port }}:{{ p2p_port }}"
+    volumes:
+      - "{{ node_base_dir }}/data:/var/lib/node"
+    environment:
+{% for key, value in node_env.items() %}
+      {{ key }}: "{{ value }}"
+{% endfor %}

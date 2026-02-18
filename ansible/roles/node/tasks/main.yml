@@ -1,0 +1,78 @@
+- name: Validate deploy mode
+  ansible.builtin.assert:
+    that:
+      - deploy_mode in ["compose", "systemd"]
+    fail_msg: "deploy_mode must be either 'compose' or 'systemd'"
+
+- name: Install Docker packages (Debian/Ubuntu)
+  ansible.builtin.apt:
+    name:
+      - docker.io
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+  when: ansible_os_family == "Debian"
+
+- name: Ensure Docker is enabled and running
+  ansible.builtin.systemd:
+    name: docker
+    state: started
+    enabled: true
+
+- name: Ensure base directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ node_base_dir }}"
+    - "{{ node_base_dir }}/data"
+
+- name: Optional legacy Aptos installer
+  ansible.builtin.shell: "{{ aptos_installer_command }}"
+  args:
+    executable: /bin/bash
+    chdir: "{{ node_base_dir }}"
+    creates: "{{ node_base_dir }}/.aptos_installer_done"
+  when: aptos_installer_enabled | bool
+
+- name: Mark installer done
+  ansible.builtin.file:
+    path: "{{ node_base_dir }}/.aptos_installer_done"
+    state: touch
+    mode: "0644"
+  when: aptos_installer_enabled | bool
+
+- name: Render docker-compose.yml
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ node_base_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  when: deploy_mode == "compose"
+
+- name: Start node via docker compose
+  ansible.builtin.command:
+    cmd: docker compose -f {{ node_base_dir }}/docker-compose.yml up -d
+  when: deploy_mode == "compose"
+
+- name: Render systemd unit for direct docker run
+  ansible.builtin.template:
+    src: demo-node.service.j2
+    dest: /etc/systemd/system/demo-node.service
+    owner: root
+    group: root
+    mode: "0644"
+  when: deploy_mode == "systemd"
+  notify: restart demo-node systemd service
+
+- name: Ensure systemd unit is active
+  ansible.builtin.systemd:
+    name: demo-node
+    daemon_reload: true
+    state: started
+    enabled: true
+  when: deploy_mode == "systemd"

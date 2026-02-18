@@ -1,0 +1,27 @@
+[Unit]
+Description=Demo blockchain node container
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+Restart=always
+RestartSec=5
+TimeoutStartSec=0
+ExecStartPre=-/usr/bin/docker rm -f {{ node_container_name }}
+ExecStartPre=/usr/bin/docker pull {{ node_image }}
+ExecStart=/usr/bin/docker run --name {{ node_container_name }} \
+  -p {{ rpc_port }}:{{ rpc_port }} \
+  -p {{ p2p_port }}:{{ p2p_port }} \
+  -v {{ node_base_dir }}/data:/var/lib/node \
+{% for key, value in node_env.items() %}
+  -e {{ key }}={{ value }} \
+{% endfor %}
+  {{ systemd_extra_args }} \
+  {{ node_image }}
+ExecStop=/usr/bin/docker stop {{ node_container_name }}
+ExecStopPost=-/usr/bin/docker rm -f {{ node_container_name }}
+
+[Install]
+WantedBy=multi-user.target
